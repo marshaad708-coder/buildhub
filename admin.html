@@ -50,6 +50,7 @@
       <button data-tab="projects"><span class="adm-ico">&#11015;</span>Projects &amp; Downloads</button>
       <button data-tab="reviews"><span class="adm-ico">&#9733;</span>Reviews</button>
       <button data-tab="inbox"><span class="adm-ico">&#9998;</span>Discussion Inbox</button>
+      <button data-tab="whatsapp"><span class="adm-ico">&#9990;</span>WhatsApp</button>
       <button data-tab="calendar"><span class="adm-ico">&#9646;</span>Calendar</button>
     </nav>
     <nav class="nav" style="margin-top:18px">
@@ -75,6 +76,7 @@
       <button class="adm-menu-card" data-tab="projects"><span class="adm-menu-ico">&#11015;</span><span class="adm-menu-title">Projects &amp; Downloads</span><span class="adm-menu-desc">Download statistics and WhatsApp notify</span></button>
       <button class="adm-menu-card" data-tab="reviews"><span class="adm-menu-ico">&#9733;</span><span class="adm-menu-title">Reviews</span><span class="adm-menu-desc">Feature-by-feature tester reviews</span></button>
       <button class="adm-menu-card" data-tab="inbox"><span class="adm-menu-ico">&#9998;</span><span class="adm-menu-title">Discussion Inbox</span><span class="adm-menu-desc">Private messages from users, only you see these</span></button>
+      <button class="adm-menu-card" data-tab="whatsapp"><span class="adm-menu-ico">&#9990;</span><span class="adm-menu-title">WhatsApp</span><span class="adm-menu-desc">Message all saved numbers</span></button>
       <button class="adm-menu-card" data-tab="calendar"><span class="adm-menu-ico">&#9646;</span><span class="adm-menu-title">Calendar</span><span class="adm-menu-desc">Who worked on what, when, and for how long</span></button>
     </div>
 
@@ -113,6 +115,20 @@
     <section id="tab-reviews" class="hidden"><div class="card"><h3 style="margin-top:0">Tester reviews</h3><div id="adminReviews"></div></div></section>
 
     <section id="tab-inbox" class="hidden"><div class="card"><h3 style="margin-top:0">Discussion inbox (only you see these)</h3><div id="adminInbox"></div></div></section>
+
+    <section id="tab-whatsapp" class="hidden"><div class="card">
+      <h3 style="margin-top:0">WhatsApp - message all saved numbers</h3>
+      <p class="muted">Every approved user with a saved WhatsApp number is listed below. WhatsApp opens one chat at a time, so "Send to All" opens the first chat and "Next" walks you through the rest, one by one.</p>
+      <label>Message</label>
+      <textarea id="waBroadcastText" rows="3">New project is uploaded, please check it</textarea>
+      <div class="row-actions" style="margin:12px 0">
+        <button class="btn adm-wa-main" id="waSendAll" type="button">Send to All</button>
+        <button class="btn" id="waNext" type="button" disabled>Next</button>
+        <button class="btn small ghost" id="waResetMarks" type="button">Reset marks</button>
+      </div>
+      <p id="waProgress" class="muted" style="min-height:20px"></p>
+      <div id="waContacts"></div>
+    </div></section>
 
     <section id="tab-calendar" class="hidden"><div class="card">
       <h3 style="margin-top:0">Calendar - who worked on what, and for how long</h3>

@@ -10,6 +10,7 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 let mode = "demo", fb = null, adminEmail = "";
 let users = [], projects = [], reviews = [], inbox = [], activity = [];
 let admPendingFile = null, admPendingMeta = null, admLastSaved = null;
+let waOpened = new Set(), waCursor = -1; // WhatsApp broadcast: uids already opened + guided-flow position
 
 // ---------- IndexedDB for uploaded files (this device only, same store as user app) ----------
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open("buildhub-files", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -47,6 +48,46 @@ async function analyzeFile(file) {
 function waTargets(project) {
   const msg = encodeURIComponent("New project is uploaded, please check it - " + project.name + " on BuildHub");
   return users.filter((u) => u.status === "approved" && u.whatsapp).map((u) => ({ name: u.name || u.email, url: "https://wa.me/" + String(u.whatsapp).replace(/[^0-9]/g, "") + "?text=" + msg }));
+}
+// ---------- WhatsApp broadcast (message every saved number, one chat at a time) ----------
+function waContactsList() {
+  // Same source + filter as waTargets: approved users with a saved WhatsApp number.
+  // Works for live data and demo data alike, because both fill the shared users array.
+  return users.filter((u) => u.status === "approved" && u.whatsapp)
+    .map((u) => ({ uid: u.uid, name: u.name || u.email, number: String(u.whatsapp).replace(/[^0-9]/g, "") }));
+}
+function waBroadcastUrl(contact) {
+  const text = ($("waBroadcastText").value || "").trim() || "New project is uploaded, please check it";
+  return "https://wa.me/" + contact.number + "?text=" + encodeURIComponent(text);
+}
+function waOpenContact(contact) {
+  window.open(waBroadcastUrl(contact), "_blank");
+  waOpened.add(contact.uid);
+}
+function renderWhatsApp() {
+  const root = $("waContacts"); if (!root) return;
+  const contacts = waContactsList();
+  if (waCursor >= contacts.length) waCursor = contacts.length - 1;
+  $("waNext").disabled = !(waCursor >= 0 && waCursor < contacts.length - 1);
+  $("waProgress").textContent = contacts.length ? waOpened.size + " of " + contacts.length + " opened" : "";
+  if (!contacts.length) {
+    root.innerHTML = '<p class="muted">No WhatsApp numbers saved yet - save a user\'s number in Requests/Users first.</p>';
+    return;
+  }
+  root.innerHTML = contacts.map((c) => `<div class="adm-wa-contact">
+      <div class="adm-wa-info">
+        <div class="adm-user-name">${esc(c.name)}</div>
+        <div class="muted adm-wa-num">${esc(c.number)}</div>
+      </div>
+      ${waOpened.has(c.uid) ? '<span class="badge good">Opened</span>' : ""}
+      <button class="btn small adm-wa-btn" data-wasend="${esc(c.uid)}">Send</button>
+    </div>`).join("");
+  root.querySelectorAll("[data-wasend]").forEach((b) => b.onclick = () => {
+    const c = waContactsList().find((x) => x.uid === b.dataset.wasend);
+    if (!c) return;
+    waOpenContact(c);
+    renderWhatsApp();
+  });
 }
 async function logAdminActivity(action, project) {
   const now = Date.now();
@@ -123,16 +164,26 @@ function enterAdmin() {
   $("adminEmail").textContent = adminEmail || "";
   $("demoBanner").innerHTML = mode === "demo" ? '<div class="demo-tag">DEMO MODE - sample data stored only in this browser</div>' : "";
 }
-function userRow(u, withActions) {
-  return `<tr><td>${esc(u.name || "")}<br><span class="muted">${esc(u.email)}</span></td>
-    <td><span class="badge ${u.status === "approved" ? "good" : u.status === "rejected" ? "bad" : "grey"}">${esc(u.status)}</span></td>
-    <td>${u.online ? '<span class="badge good">Online / Active now</span>' : '<span class="badge grey">Inactive</span>'}<br><span class="muted">Last active: ${fmtDate(u.lastActive)}</span></td>
-    <td>${withActions ? `<input data-wa="${esc(u.uid)}" placeholder="WhatsApp number" value="${esc(u.whatsapp || "")}" style="max-width:170px"> <button class="btn small ghost" data-savewa="${esc(u.uid)}">Save</button>` : esc(u.whatsapp || "-")}</td>
-    ${withActions ? `<td><div class="row-actions">
+function userCard(u, withActions) {
+  const statusCls = u.status === "approved" ? "good" : u.status === "rejected" ? "bad" : "grey";
+  const activity = u.online
+    ? '<span class="badge good">Online / Active now</span>'
+    : '<span class="badge grey">Inactive</span>' + `<div class="muted" style="margin-top:5px">Last active: ${fmtDate(u.lastActive)}</div>`;
+  return `<div class="adm-user-card">
+    <div class="adm-user-head">
+      <div class="adm-user-id"><div class="adm-user-name">${esc(u.name || u.email || "User")}</div><div class="muted adm-user-email">${esc(u.email || "")}</div></div>
+      <span class="badge ${statusCls}">${esc(u.status)}</span>
+    </div>
+    <div class="adm-user-activity">${activity}</div>
+    ${withActions ? `<label class="adm-user-wa-label">WhatsApp number</label>
+    <div class="adm-wa-row"><input data-wa="${esc(u.uid)}" placeholder="WhatsApp number" value="${esc(u.whatsapp || "")}"><button class="btn small ghost" data-savewa="${esc(u.uid)}">Save</button></div>
+    <div class="row-actions adm-user-actions">
       <button class="btn small" data-act="approved" data-uid="${esc(u.uid)}">Approve</button>
       <button class="btn small ghost" data-act="waiting" data-uid="${esc(u.uid)}">Waiting</button>
       <button class="btn small ghost" data-act="rejected" data-uid="${esc(u.uid)}">Reject</button>
-      <button class="btn small danger" data-del="${esc(u.uid)}">Remove</button></div></td>` : ""}</tr>`;
+      <button class="btn small danger" data-del="${esc(u.uid)}">Remove</button></div>`
+    : `<p class="muted adm-user-wa-text">WhatsApp: ${esc(u.whatsapp || "-")}</p>`}
+  </div>`;
 }
 function wireUserActions(root) {
   root.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => setUserStatus(b.dataset.uid, b.dataset.act));
@@ -140,19 +191,19 @@ function wireUserActions(root) {
   root.querySelectorAll("[data-savewa]").forEach((b) => b.onclick = () => { const inp = root.querySelector(`[data-wa="${b.dataset.savewa}"]`); setUserWhatsapp(b.dataset.savewa, inp.value.trim()); });
 }
 function renderAll() {
-  // Requests: pending + waiting on top, all users manageable here
-  $("requestsList").innerHTML = users.length ? `<table><tr><th>User</th><th>Status</th><th>Activity</th><th>WhatsApp</th><th>Action</th></tr>${users.map((u) => userRow(u, true)).join("")}</table>` : '<p class="muted">No users yet.</p>';
+  // Requests: pending + waiting on top, all users manageable here (list-wise cards, no wide table)
+  $("requestsList").innerHTML = users.length ? `<div class="adm-user-list">${users.map((u) => userCard(u, true)).join("")}</div>` : '<p class="muted">No users yet.</p>';
   wireUserActions($("requestsList"));
-  $("usersList").innerHTML = users.length ? `<table><tr><th>User</th><th>Status</th><th>Activity</th><th>WhatsApp</th></tr>${users.map((u) => userRow(u, false)).join("")}</table>` : '<p class="muted">No users yet.</p>';
+  $("usersList").innerHTML = users.length ? `<div class="adm-user-list">${users.map((u) => userCard(u, false)).join("")}</div>` : '<p class="muted">No users yet.</p>';
   const online = users.filter((u) => u.online);
-  $("onlineList").innerHTML = online.length ? online.map((u) => `<p>${esc(u.name || u.email)} <span class="badge good">Active now</span></p>`).join("") : '<p class="muted">Nobody is online right now.</p>';
+  $("onlineList").innerHTML = online.length ? `<div class="adm-user-list">${online.map((u) => `<div class="adm-user-card adm-user-mini"><div class="adm-user-head"><div class="adm-user-id"><div class="adm-user-name">${esc(u.name || u.email)}</div><div class="muted adm-user-email">${esc(u.email || "")}</div></div><span class="badge good">Active now</span></div></div>`).join("")}</div>` : '<p class="muted">Nobody is online right now.</p>';
   const approved = users.filter((u) => u.status === "approved");
   $("adminProjects").innerHTML = projects.length ? projects.map((p) => {
     const dl = p.downloads || {};
     const did = approved.filter((u) => dl[u.uid]);
     const didNot = approved.filter((u) => !dl[u.uid]);
     const waBtns = waTargets(p).map((t) => `<a class="btn small adm-wa-btn" target="_blank" href="${t.url}">WhatsApp &middot; ${esc(t.name)}</a>`).join("") || '<span class="muted">Add WhatsApp numbers in Requests tab first.</span>';
-    return `<div style="border-bottom:1px solid var(--line);padding:14px 0">
+    return `<div class="adm-proj-card">
       <h4 style="margin:0">${esc(p.name)} <span class="muted" style="font-weight:400">${esc(p.type || "")} · ${fmtSize(p.size)} · ${fmtDate(p.createdAt)}</span></h4>
       <p class="muted">Downloaded by: ${did.map((u) => esc(u.email)).join(", ") || "nobody yet"}<br>Not downloaded: ${didNot.map((u) => esc(u.email)).join(", ") || "-"}</p>
       <div class="row-actions" style="margin:8px 0"><span style="align-self:center">Notify on WhatsApp:</span>${waBtns}</div>
@@ -160,9 +211,74 @@ function renderAll() {
       <button class="btn small danger" data-delproj="${esc(p.id)}">Delete project (manual)</button>
     </div>`; }).join("") : '<p class="muted">No projects yet.</p>';
   $("adminProjects").querySelectorAll("[data-delproj]").forEach((b) => b.onclick = () => removeProject(b.dataset.delproj));
+  renderWhatsApp();
   $("adminReviews").innerHTML = reviews.length ? reviews.map((r) => `<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(r.projectName || r.projectId)}</b> <span class="muted">by ${esc(r.email)} · ${fmtDate(r.createdAt)}</span><br>${Object.entries(r.answers || {}).map(([f, v]) => esc(f) + ": " + (v === "working" ? '<span class="badge good">Working</span>' : v === "error" ? '<span class="badge bad">Error</span>' : '<span class="badge grey">Not tested</span>')).join(" · ")}${r.comment ? `<p dir="auto">${esc(r.comment)}</p>` : ""}</div>`).join("") : '<p class="muted">No reviews yet.</p>';
-  $("adminInbox").innerHTML = inbox.length ? inbox.map((m) => `<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.email)}</b> <span class="muted">${fmtDate(m.createdAt)}</span><p dir="auto">${esc(m.text)}</p></div>`).join("") : '<p class="muted">No messages yet.</p>';
+  renderInbox();
   renderCalendar();
+}
+// ---------- discussion inbox: grouped by user, with sender identity + admin reply ----------
+function senderIdentity(m) {
+  // Resolve who sent a user message: prefer the loaded users list (by uid, then email),
+  // then the identity fields stored on the message doc itself.
+  const byUid = m.uid ? users.find((u) => u.uid === m.uid) : null;
+  const byEmail = m.email ? users.find((u) => u.email === m.email) : null;
+  const rec = byUid || byEmail;
+  return {
+    uid: (rec && rec.uid) || m.uid || "",
+    name: (rec && rec.name) || m.name || "",
+    email: (rec && rec.email) || m.email || ""
+  };
+}
+function renderInbox() {
+  const root = $("adminInbox");
+  if (!inbox.length) { root.innerHTML = '<p class="muted">No messages yet.</p>'; return; }
+  // Group every message into a per-user thread. Admin replies (fromAdmin) join the
+  // thread of the user they were sent to (toUid / toEmail).
+  const threads = {};
+  inbox.forEach((m) => {
+    let key, ident;
+    if (m.fromAdmin) {
+      const rec = (m.toUid && users.find((u) => u.uid === m.toUid)) || (m.toEmail && users.find((u) => u.email === m.toEmail)) || null;
+      ident = { uid: (rec && rec.uid) || m.toUid || "", name: (rec && rec.name) || "", email: (rec && rec.email) || m.toEmail || "" };
+      key = ident.uid || ident.email || "unknown";
+    } else {
+      ident = senderIdentity(m);
+      key = ident.uid || ident.email || "unknown";
+    }
+    if (!threads[key]) threads[key] = { ident, msgs: [] };
+    if (!threads[key].ident.uid && ident.uid) threads[key].ident.uid = ident.uid;
+    if (!threads[key].ident.email && ident.email) threads[key].ident.email = ident.email;
+    if (!threads[key].ident.name && ident.name) threads[key].ident.name = ident.name;
+    threads[key].msgs.push(m);
+  });
+  const list = Object.values(threads);
+  list.forEach((t) => t.msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
+  list.sort((a, b) => ((b.msgs[b.msgs.length - 1] || {}).createdAt || 0) - ((a.msgs[a.msgs.length - 1] || {}).createdAt || 0));
+  root.innerHTML = list.map((t, i) => {
+    const who = t.ident.name || t.ident.email || "Unknown user";
+    const mail = t.ident.email && t.ident.email !== who ? `<div class="muted adm-thread-mail">${esc(t.ident.email)}</div>` : "";
+    const msgs = t.msgs.map((m) => m.fromAdmin
+      ? `<div class="adm-msg adm-msg-admin"><span class="badge">Admin</span> <span class="muted">${fmtDate(m.createdAt)}</span><p dir="auto">${esc(m.text)}</p></div>`
+      : `<div class="adm-msg"><b>${esc(who)}</b>${t.ident.email ? ` <span class="muted">${esc(t.ident.email)}</span>` : ""} <span class="muted">${fmtDate(m.createdAt)}</span><p dir="auto">${esc(m.text)}</p></div>`).join("");
+    return `<div class="adm-thread">
+      <div class="adm-thread-head"><div class="adm-user-name">${esc(who)}</div>${mail}</div>
+      ${msgs}
+      <div class="adm-reply-row">
+        <input data-reply-input="${i}" placeholder="Write a reply to this user..." dir="auto">
+        <button class="btn small" data-reply-btn="${i}" data-touid="${esc(t.ident.uid)}" data-toemail="${esc(t.ident.email)}">Reply</button>
+      </div>
+    </div>`;
+  }).join("");
+  root.querySelectorAll("[data-reply-btn]").forEach((b) => b.onclick = () => {
+    const inp = root.querySelector(`[data-reply-input="${b.dataset.replyBtn}"]`);
+    const text = (inp.value || "").trim(); if (!text) return;
+    sendAdminReply(b.dataset.touid, b.dataset.toemail, text);
+  });
+}
+async function sendAdminReply(toUid, toEmail, text) {
+  const doc = { fromAdmin: true, toUid: toUid || "", toEmail: toEmail || "", adminEmail, text, createdAt: Date.now() };
+  if (mode === "live") { try { const { collection, addDoc } = fb.fsMod; await addDoc(collection(fb.db, "messages"), doc); } catch (e) { alert("Reply failed: " + (e.code || e.message || e)); } return; }
+  inbox.unshift(doc); LS.set("bh_demo_messages", inbox); renderAll();
 }
 function renderCalendar() {
   const d = $("calDate").value; if (!d) { $("calResults").innerHTML = '<p class="muted">Pick a date to see activity.</p>'; return; }
@@ -173,7 +289,7 @@ function renderCalendar() {
 }
 
 // ---------- events ----------
-const ADM_TABS = ["requests","addproject","users","online","projects","reviews","inbox","calendar"];
+const ADM_TABS = ["requests","addproject","users","online","projects","reviews","inbox","whatsapp","calendar"];
 function showTab(t) {
   document.querySelectorAll("#adminShell [data-tab]").forEach((x) => x.classList.toggle("active", x.dataset.tab === t));
   ADM_TABS.forEach((x) => $("tab-" + x).classList.toggle("hidden", x !== t));
@@ -186,6 +302,21 @@ $("admBackBtn").onclick = () => {
   document.querySelectorAll("#adminShell [data-tab]").forEach((x) => x.classList.remove("active"));
 };
 $("calDate").onchange = renderCalendar;
+$("waSendAll").onclick = () => {
+  const contacts = waContactsList();
+  if (!contacts.length) return;
+  waCursor = 0;
+  waOpenContact(contacts[0]);
+  renderWhatsApp();
+};
+$("waNext").onclick = () => {
+  const contacts = waContactsList();
+  if (waCursor < 0 || waCursor >= contacts.length - 1) return;
+  waCursor++;
+  waOpenContact(contacts[waCursor]);
+  renderWhatsApp();
+};
+$("waResetMarks").onclick = () => { waOpened.clear(); waCursor = -1; renderWhatsApp(); };
 $("btnAdminGoogle").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch (e) { $("adminLoginMsg").textContent = "Sign-in failed: " + (e.code || e.message || e); } };
 
 $("btnAdminEmailLogin").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again."; return; } const em = $("adminEmailInput").value.trim(), pw = $("adminPassInput").value; if (!em || !pw) { $("adminLoginMsg").textContent = "Write your email and password first."; return; } try { await fb.authMod.signInWithEmailAndPassword(fb.auth, em, pw); } catch (e) { $("adminLoginMsg").textContent = "Login failed: " + (e.code || e.message || e); } };

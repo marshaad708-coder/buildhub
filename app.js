@@ -75,6 +75,23 @@ async function onSignedIn(user) {
   window.addEventListener("beforeunload", () => { updateDoc(ref, { online: false, lastActive: Date.now() }).catch(() => {}); logActivity("close"); });
   enterApp();
   subscribeProjects();
+  subscribeMessages();
+}
+function subscribeMessages() {
+  const { collection, onSnapshot } = fb.fsMod;
+  onSnapshot(collection(fb.db, "messages"), (s) => {
+    renderMyMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+  });
+}
+// Discussion thread: my own messages + admin replies addressed to me, in time order.
+function renderMyMessages(all) {
+  if (!me) return;
+  const mine = (all || []).filter((m) => !m.fromAdmin && (m.uid === me.uid || m.email === me.email));
+  const replies = (all || []).filter((m) => m.fromAdmin && (m.toUid === me.uid || m.toEmail === me.email));
+  const thread = [...mine, ...replies].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  $("myMessages").innerHTML = thread.map((m) => m.fromAdmin
+    ? `<div class="msg-admin"><span class="badge">Admin</span> <span class="muted">${fmtDate(m.createdAt)}</span><p dir="auto">${esc(m.text)}</p></div>`
+    : `<p class="muted">${fmtDate(m.createdAt)} - ${esc(m.text)}</p>`).join("");
 }
 function subscribeProjects() {
   const { collection, onSnapshot, query, orderBy } = fb.fsMod;
@@ -122,6 +139,7 @@ function showView(v) {
   $("viewTitle").textContent = { projects: "Projects", detail: "Project detail", review: "Review", upload: "Upload project", discussion: "Discussion" }[v];
   document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v || (v === "detail" || v === "review") && b.dataset.view === "projects"));
   if (v !== "detail" && current && openSince) { logActivity("close", current); openSince = null; }
+  if (v === "discussion" && mode === "demo") renderMyMessages(LS.get("bh_demo_messages", []));
 }
 function renderProjects() {
   const q = ($("searchBox").value || "").toLowerCase();
@@ -182,7 +200,7 @@ $("btnGoogle").onclick = async () => { if (!fb) { $("loginMsg").textContent = "S
 $("btnEmailLogin").onclick = async () => { if (!fb) { $("loginMsg").textContent = "Still connecting... check internet and try again."; return; } const em = $("loginEmail").value.trim(), pw = $("loginPass").value; if (!em || !pw) { $("loginMsg").textContent = "Write your email and password first."; return; } try { await fb.authMod.signInWithEmailAndPassword(fb.auth, em, pw); } catch (e) { $("loginMsg").textContent = "Login failed: " + (e.code || e.message || e); } };
 $("btnEmailSignup").onclick = async () => { if (!fb) { $("loginMsg").textContent = "Still connecting... check internet and try again."; return; } const em = $("loginEmail").value.trim(), pw = $("loginPass").value; if (!em || !pw) { $("loginMsg").textContent = "Write an email and a password (6+ characters) first."; return; } try { await fb.authMod.createUserWithEmailAndPassword(fb.auth, em, pw); $("loginMsg").textContent = "Account created. Waiting for admin approval."; } catch (e) { $("loginMsg").textContent = "Sign up failed: " + (e.code || e.message || e); } };
 $("btnForgot").onclick = async () => { if (!fb) { $("loginMsg").textContent = "Still connecting... check internet and try again."; return; } const em = $("loginEmail").value.trim(); if (!em) { $("loginMsg").textContent = "Write your email above first, then press Forgot password."; return; } try { await fb.authMod.sendPasswordResetEmail(fb.auth, em); $("loginMsg").textContent = "Password reset email sent. Check your inbox."; } catch (e) { $("loginMsg").textContent = "Reset failed: " + (e.code || e.message || e); } };
-$("btnDemo").onclick = () => { seedDemo(); mode = "demo"; me = { uid: "demo-user", email: "demo@buildhub.local", name: "Demo User", photo: "", status: "approved" }; projects = demoProjects(); enterApp(); };
+$("btnDemo").onclick = () => { seedDemo(); mode = "demo"; me = { uid: "demo-user", email: "demo@buildhub.local", name: "Demo User", photo: "", status: "approved" }; projects = demoProjects(); enterApp(); renderMyMessages(LS.get("bh_demo_messages", [])); };
 const logout = async () => { if (mode === "live" && fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
 $("btnLogoutSide").onclick = logout; $("btnLogoutBottom").onclick = logout;
 document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => showView(b.dataset.view));
@@ -217,10 +235,10 @@ $("btnDownload").onclick = async () => {
 };
 $("btnSendMsg").onclick = async () => {
   const text = $("msgText").value.trim(); if (!text) return;
-  await sendMessage({ uid: me.uid, email: me.email, text, to: "admin", createdAt: Date.now() });
+  await sendMessage({ uid: me.uid, email: me.email, name: me.name, text, to: "admin", createdAt: Date.now() });
   $("msgText").value = ""; $("msgStatus").textContent = "Sent to admin.";
-  const all = mode === "demo" ? LS.get("bh_demo_messages", []) : [{ email: me.email, text, createdAt: Date.now() }];
-  $("myMessages").innerHTML = all.filter((m) => m.email === me.email).map((m) => `<p class="muted">${fmtDate(m.createdAt)} - ${esc(m.text)}</p>`).join("");
+  if (mode === "demo") renderMyMessages(LS.get("bh_demo_messages", []));
+  // live mode: the messages snapshot re-renders the thread, including admin replies
 };
 // upload
 const dz = $("dropZone"), fi = $("fileInput");

@@ -93,6 +93,44 @@ th{color:var(--gold2)}
 .adm-back{display:none}
 .adm-wa-btn{background:linear-gradient(180deg,#4be07f,#25a24b);color:#06170b;border:0;text-decoration:none;display:inline-block}
 .adm-wa-main{background:linear-gradient(180deg,#4be07f,#25a24b);color:#06170b}
+
+/* ---------- admin list-wise user cards (no wide tables) ---------- */
+.adm-user-list{display:flex;flex-direction:column;gap:12px}
+.adm-user-card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;max-width:640px}
+.adm-user-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.adm-user-id{min-width:0}
+.adm-user-name{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.adm-user-email{font-size:13px;overflow-wrap:anywhere}
+.adm-user-activity{margin:10px 0 2px}
+.adm-user-wa-label{margin-top:10px}
+.adm-wa-row{display:flex;gap:8px}
+.adm-wa-row input{flex:1;min-width:0;width:auto}
+.adm-wa-row .btn{flex:0 0 auto}
+.adm-user-actions{margin-top:12px}
+.adm-user-wa-text{margin:10px 0 0;overflow-wrap:anywhere}
+.adm-user-mini{padding:12px 14px}
+
+/* ---------- admin WhatsApp broadcast ---------- */
+.adm-wa-contact{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;max-width:640px}
+.adm-wa-info{flex:1;min-width:0}
+.adm-wa-num{font-size:13px;overflow-wrap:anywhere}
+.adm-wa-contact .btn{flex:0 0 auto}
+.adm-proj-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+
+/* ---------- admin discussion threads + replies ---------- */
+.adm-thread{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);padding:14px;margin-bottom:14px;max-width:720px}
+.adm-thread-head{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px}
+.adm-thread-mail{font-size:13px;overflow-wrap:anywhere}
+.adm-msg{padding:9px 0;border-bottom:1px solid var(--line)}
+.adm-msg p{margin:5px 0 0;overflow-wrap:anywhere}
+.adm-msg-admin{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:9px 11px;margin-top:9px}
+.adm-reply-row{display:flex;gap:8px;margin-top:12px}
+.adm-reply-row input{flex:1;min-width:0;width:auto}
+.adm-reply-row .btn{flex:0 0 auto}
+
+/* ---------- user discussion: admin replies ---------- */
+.msg-admin{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:9px 11px;margin:10px 0}
+.msg-admin p{margin:5px 0 0;overflow-wrap:anywhere}
 @media (max-width:760px){
   .adm-mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   #adminShell:not(.adm-section-open) section{display:none}
