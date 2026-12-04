@@ -176,7 +176,7 @@ async function analyzeFile(file) {
 }
 
 // ---------- events ----------
-$("btnGoogle").onclick = async () => { if (!fb) { $("loginMsg").textContent = "Still connecting... check internet and try again, or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch (e) { $("loginMsg").textContent = "Sign-in failed. Please try again."; } };
+$("btnGoogle").onclick = async () => { if (!fb) { $("loginMsg").textContent = "Still connecting... check internet and try again, or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch (e) { $("loginMsg").textContent = "Sign-in failed: " + (e.code || e.message || e); } };
 $("btnDemo").onclick = () => { seedDemo(); mode = "demo"; me = { uid: "demo-user", email: "demo@buildhub.local", name: "Demo User", photo: "", status: "approved" }; projects = demoProjects(); enterApp(); };
 const logout = async () => { if (mode === "live" && fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
 $("btnLogoutSide").onclick = logout; $("btnLogoutBottom").onclick = logout;

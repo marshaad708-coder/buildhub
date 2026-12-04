@@ -132,7 +132,7 @@ document.querySelectorAll("#adminTabs button").forEach((b) => b.onclick = () => 
   ["requests","users","online","projects","reviews","inbox","calendar"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
 });
 $("calDate").onchange = renderCalendar;
-$("btnAdminGoogle").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch { $("adminLoginMsg").textContent = "Sign-in failed. Please try again."; } };
+$("btnAdminGoogle").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch (e) { $("adminLoginMsg").textContent = "Sign-in failed: " + (e.code || e.message || e); } };
 $("btnAdminDemo").onclick = () => { seedDemo(); mode = "demo"; adminEmail = "demo-admin@buildhub.local"; enterAdmin(); loadDemo(); };
 $("btnAdminLogout").onclick = async () => { if (fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
 
