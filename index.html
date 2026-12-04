@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildHub</title>
+<link rel="stylesheet" href="app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+<!-- Login / status screen -->
+<div id="loginScreen" class="login-wrap">
+  <div class="card login-box">
+    <div class="logo">Build<span>Hub</span></div>
+    <p class="muted">Projects, downloads and testing reviews in one private place.</p>
+    <div id="demoBannerLogin"></div>
+    <button id="btnGoogle" class="btn" style="width:100%">Sign in with Google</button>
+    <p id="loginMsg" class="muted" style="min-height:20px"></p>
+    <button id="btnDemo" class="btn ghost" style="width:100%">Demo preview (offline)</button>
+    <p class="muted" style="font-size:12px">New accounts need admin approval before they can enter.</p>
+  </div>
+</div>
+
+<!-- App shell -->
+<div id="appShell" class="shell hidden">
+  <aside class="sidebar">
+    <div class="logo">Build<span>Hub</span></div>
+    <nav class="nav">
+      <button data-view="projects" class="active">Projects</button>
+      <button data-view="upload">Upload project</button>
+      <button data-view="discussion">Discussion</button>
+      <button id="btnLogoutSide">Sign out</button>
+    </nav>
+    <p class="muted" style="font-size:12px;margin-top:30px">Your work here is private. Other users are not shown to you.</p>
+  </aside>
+
+  <main class="main">
+    <div class="mobile-logo">Build<span>Hub</span></div>
+    <div id="demoBanner"></div>
+    <div class="topbar">
+      <h2 id="viewTitle" style="margin:0">Projects</h2>
+      <div class="userchip"><img id="userPhoto" alt=""><span id="userName"></span></div>
+    </div>
+
+    <section id="view-projects">
+      <input id="searchBox" type="search" placeholder="Search projects...">
+      <div style="height:14px"></div>
+      <div id="projectGrid" class="grid"></div>
+      <p id="noProjects" class="muted hidden">No projects yet.</p>
+    </section>
+
+    <section id="view-detail" class="hidden">
+      <button class="btn ghost small" id="btnBack">&larr; Back to projects</button>
+      <div style="height:12px"></div>
+      <div class="card">
+        <h3 id="dName" style="margin-top:0"></h3>
+        <p id="dMeta" class="muted"></p>
+        <p id="dLink"></p>
+        <h4>Features</h4>
+        <ul id="dFeatures"></ul>
+        <div class="row-actions">
+          <button class="btn" id="btnDownload">Download</button>
+          <button class="btn ghost" id="btnReview">Write review</button>
+        </div>
+        <p id="dNote" class="muted" style="font-size:13px"></p>
+      </div>
+    </section>
+
+    <section id="view-review" class="hidden">
+      <button class="btn ghost small" id="btnBackFromReview">&larr; Back</button>
+      <div style="height:12px"></div>
+      <div class="card">
+        <h3 id="rName" style="margin-top:0"></h3>
+        <p class="muted">Test the project, then mark every feature.</p>
+        <div id="rFeatures"></div>
+        <label>Your comment (any language)</label>
+        <textarea id="rComment" rows="4" dir="auto" placeholder="Write in any language..."></textarea>
+        <div style="height:12px"></div>
+        <button class="btn" id="btnSaveReview">Save review</button>
+        <p id="rMsg" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="view-upload" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Upload a project</h3>
+        <div id="dropZone" class="drop">Drag &amp; drop any file here, or click to choose
+          <input id="fileInput" type="file" class="hidden">
+        </div>
+        <p id="fileInfo" class="muted"></p>
+        <div id="analyzeBox" class="hidden">
+          <label>Project name</label>
+          <input id="upName" type="text">
+          <label>Detected features (one per line, you can edit)</label>
+          <textarea id="upFeatures" rows="7"></textarea>
+          <p class="muted" style="font-size:13px">Phase 1 note: the file itself is kept in this browser (IndexedDB) for local testing, and its full record is saved to the database. Cloud file hosting will be connected separately, so a download on another device shows the project record until that link is live.</p>
+          <button class="btn" id="btnSaveProject">Save project</button>
+          <p id="upMsg" class="muted"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-discussion" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Discussion</h3>
+        <p class="muted">Ask anything here. Your message is visible only to the admin.</p>
+        <textarea id="msgText" rows="4" dir="auto" placeholder="Type your message in any language..."></textarea>
+        <div style="height:10px"></div>
+        <button class="btn" id="btnSendMsg">Send to admin</button>
+        <p id="msgStatus" class="muted"></p>
+        <div id="myMessages"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottomnav">
+    <button data-view="projects" class="active">Projects</button>
+    <button data-view="upload">Upload</button>
+    <button data-view="discussion">Discussion</button>
+    <button id="btnLogoutBottom">Sign out</button>
+  </nav>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

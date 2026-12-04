@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildHub Admin</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div id="adminLogin" class="login-wrap">
+  <div class="card login-box">
+    <div class="logo">Build<span>Hub</span> Admin</div>
+    <p class="muted">Admin access only. This page is separate from the user app.</p>
+    <div id="demoBannerLogin"></div>
+    <button id="btnAdminGoogle" class="btn" style="width:100%">Sign in with Google</button>
+    <p id="adminLoginMsg" class="muted" style="min-height:20px"></p>
+    <button id="btnAdminDemo" class="btn ghost" style="width:100%">Demo preview (offline)</button>
+  </div>
+</div>
+
+<div id="adminShell" class="shell hidden">
+  <aside class="sidebar">
+    <div class="logo">Build<span>Hub</span></div>
+    <p class="badge">Admin</p>
+    <nav class="nav">
+      <button id="btnAdminLogout">Sign out</button>
+    </nav>
+    <p class="muted" style="font-size:12px;margin-top:24px">Nothing in BuildHub is deleted automatically. Removal here is manual only.</p>
+  </aside>
+  <main class="main">
+    <div class="mobile-logo">Build<span>Hub</span> Admin</div>
+    <div id="demoBanner"></div>
+    <div class="topbar"><h2 style="margin:0">Admin Dashboard</h2><span id="adminEmail" class="muted"></span></div>
+
+    <div class="tabs" id="adminTabs">
+      <button data-tab="requests" class="active">Requests</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="online">Online Now</button>
+      <button data-tab="projects">Projects &amp; Downloads</button>
+      <button data-tab="reviews">Reviews</button>
+      <button data-tab="inbox">Discussion Inbox</button>
+      <button data-tab="calendar">Calendar</button>
+    </div>
+
+    <section id="tab-requests"><div class="card"><h3 style="margin-top:0">Login requests</h3><div id="requestsList"></div></div></section>
+
+    <section id="tab-users" class="hidden"><div class="card"><h3 style="margin-top:0">All users</h3><div id="usersList"></div></div></section>
+
+    <section id="tab-online" class="hidden"><div class="card"><h3 style="margin-top:0">Online now</h3><div id="onlineList"></div></div></section>
+
+    <section id="tab-projects" class="hidden"><div class="card"><h3 style="margin-top:0">Projects and download statistics</h3><div id="adminProjects"></div></div></section>
+
+    <section id="tab-reviews" class="hidden"><div class="card"><h3 style="margin-top:0">Tester reviews</h3><div id="adminReviews"></div></div></section>
+
+    <section id="tab-inbox" class="hidden"><div class="card"><h3 style="margin-top:0">Discussion inbox (only you see these)</h3><div id="adminInbox"></div></div></section>
+
+    <section id="tab-calendar" class="hidden"><div class="card">
+      <h3 style="margin-top:0">Calendar - who worked on what, and for how long</h3>
+      <label>Pick a date</label>
+      <input id="calDate" type="date">
+      <div style="height:12px"></div>
+      <div id="calResults"></div>
+    </div></section>
+  </main>
+</div>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>

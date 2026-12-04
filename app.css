@@ -1,0 +1,77 @@
+/* BuildHub - premium dark theme, gold accent */
+:root{
+  --bg:#0c0d10; --panel:#15171c; --panel2:#1c1f26; --line:#2a2e38;
+  --text:#f2f0e9; --muted:#a7a294; --gold:#d4af37; --gold2:#f0d47a;
+  --good:#3ecf7a; --bad:#ff6b5e; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Segoe UI,system-ui,Arial,sans-serif}
+a{color:var(--gold2)}
+button{cursor:pointer}
+.btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#191500;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+input,textarea,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;width:100%}
+label{font-size:13px;color:var(--muted);display:block;margin:12px 0 5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;border:1px solid var(--gold);color:var(--gold2)}
+.badge.good{border-color:var(--good);color:var(--good)} .badge.bad{border-color:var(--bad);color:var(--bad)}
+.badge.grey{border-color:var(--muted);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.muted{color:var(--muted)} .hidden{display:none!important}
+.demo-tag{background:#4a3503;color:var(--gold2);padding:6px 12px;border-radius:8px;font-size:13px;text-align:center;margin-bottom:12px}
+
+/* ---------- layout: desktop sidebar ---------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:250px;flex:0 0 250px;background:var(--panel);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh}
+.logo{font-size:26px;font-weight:800;letter-spacing:.5px}
+.logo span{color:var(--gold)}
+.nav{margin-top:26px;display:flex;flex-direction:column;gap:8px}
+.nav button{background:transparent;border:0;color:var(--text);text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
+.nav button.active,.nav button:hover{background:var(--panel2);color:var(--gold2)}
+.main{flex:1;padding:26px;max-width:1200px;margin:0 auto;width:100%}
+.bottomnav{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.userchip{display:flex;align-items:center;gap:10px}
+.userchip img{width:36px;height:36px;border-radius:50%;border:2px solid var(--gold)}
+
+/* login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{max-width:420px;width:100%;text-align:center}
+.login-box .logo{font-size:38px}
+
+/* upload drop zone */
+.drop{border:2px dashed var(--gold);border-radius:var(--radius);padding:34px;text-align:center;background:var(--panel);color:var(--muted)}
+.drop.over{background:var(--panel2);color:var(--text)}
+
+/* review boxes */
+.feat-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.choice{display:flex;gap:8px}
+.choice button{border-radius:10px;padding:8px 16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700}
+.choice button.sel-work{border-color:var(--good);color:var(--good);background:rgba(62,207,122,.12)}
+.choice button.sel-err{border-color:var(--bad);color:var(--bad);background:rgba(255,107,94,.12)}
+
+/* admin tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px 15px;border-radius:10px}
+.tabs button.active{color:#191500;background:linear-gradient(180deg,var(--gold2),var(--gold));font-weight:700;border:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+th{color:var(--gold2)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- layout: mobile (stacked cards + bottom nav) ---------- */
+@media (max-width:760px){
+  .shell{display:block}
+  .sidebar{display:none}
+  .main{padding:16px 14px 86px}
+  .grid{grid-template-columns:1fr}
+  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--gold);z-index:50}
+  .bottomnav button{flex:1;background:transparent;border:0;color:var(--muted);padding:12px 4px;font-size:13px}
+  .bottomnav button.active{color:var(--gold2);font-weight:700}
+  .mobile-logo{display:block!important;font-size:22px;font-weight:800;margin-bottom:10px}
+  .mobile-logo span{color:var(--gold)}
+  table{font-size:13px}
+}
+.mobile-logo{display:none}
