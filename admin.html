@@ -13,8 +13,19 @@
     <div class="logo">Build<span>Hub</span> Admin</div>
     <p class="muted">Admin access only. This page is separate from the user app.</p>
     <div id="demoBannerLogin"></div>
-    <button id="btnAdminGoogle" class="btn" style="width:100%">Sign in with Google</button>
+    <input id="adminEmailInput" type="email" placeholder="Email" autocomplete="email">
+    <div style="height:10px"></div>
+    <input id="adminPassInput" type="password" placeholder="Password" autocomplete="current-password">
+    <div style="text-align:right;margin:8px 0">
+      <button id="btnAdminForgot" class="btn ghost small" type="button">Forgot password?</button>
+    </div>
+    <div class="row-actions">
+      <button id="btnAdminEmailLogin" class="btn" style="flex:1">Login</button>
+      <button id="btnAdminEmailSignup" class="btn ghost" style="flex:1">Sign Up</button>
+    </div>
     <p id="adminLoginMsg" class="muted" style="min-height:20px"></p>
+    <button id="btnAdminGoogle" class="btn ghost" style="width:100%">Sign in with Google</button>
+    <div style="height:10px"></div>
     <button id="btnAdminDemo" class="btn ghost" style="width:100%">Demo preview (offline)</button>
   </div>
 </div>

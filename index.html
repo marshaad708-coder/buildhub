@@ -15,8 +15,19 @@
     <div class="logo">Build<span>Hub</span></div>
     <p class="muted">Projects, downloads and testing reviews in one private place.</p>
     <div id="demoBannerLogin"></div>
-    <button id="btnGoogle" class="btn" style="width:100%">Sign in with Google</button>
+    <input id="loginEmail" type="email" placeholder="Email" autocomplete="email">
+    <div style="height:10px"></div>
+    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+    <div style="text-align:right;margin:8px 0">
+      <button id="btnForgot" class="btn ghost small" type="button">Forgot password?</button>
+    </div>
+    <div class="row-actions">
+      <button id="btnEmailLogin" class="btn" style="flex:1">Login</button>
+      <button id="btnEmailSignup" class="btn ghost" style="flex:1">Sign Up</button>
+    </div>
     <p id="loginMsg" class="muted" style="min-height:20px"></p>
+    <button id="btnGoogle" class="btn ghost" style="width:100%">Sign in with Google</button>
+    <div style="height:10px"></div>
     <button id="btnDemo" class="btn ghost" style="width:100%">Demo preview (offline)</button>
     <p class="muted" style="font-size:12px">New accounts need admin approval before they can enter.</p>
   </div>
