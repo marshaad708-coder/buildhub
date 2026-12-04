@@ -44,10 +44,19 @@ async function analyzeFile(file) {
   return { type, features: [...new Set(feats)] };
 }
 
-// ---------- WhatsApp notify helpers (same wa.me mechanism as Projects tab) ----------
+// ---------- WhatsApp notify helpers ----------
+// One URL builder for every WhatsApp link: on a desktop browser go straight
+// into WhatsApp Web (web.whatsapp.com/send) so the session already logged in
+// in that same browser is used - wa.me lands on a login/download page there.
+// On a phone keep wa.me so the WhatsApp / WhatsApp Business app opens.
+function waUrl(digits, text) {
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  if (isMobile) return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
+  return "https://web.whatsapp.com/send?phone=" + digits + "&text=" + encodeURIComponent(text);
+}
 function waTargets(project) {
-  const msg = encodeURIComponent("New project is uploaded, please check it - " + project.name + " on BuildHub");
-  return users.filter((u) => u.status === "approved" && u.whatsapp).map((u) => ({ name: u.name || u.email, url: "https://wa.me/" + String(u.whatsapp).replace(/[^0-9]/g, "") + "?text=" + msg }));
+  const msg = "New project is uploaded, please check it - " + project.name + " on BuildHub";
+  return users.filter((u) => u.status === "approved" && u.whatsapp).map((u) => ({ name: u.name || u.email, url: waUrl(String(u.whatsapp).replace(/[^0-9]/g, ""), msg) }));
 }
 // ---------- WhatsApp broadcast (message every saved number, one chat at a time) ----------
 function waContactsList() {
@@ -58,7 +67,7 @@ function waContactsList() {
 }
 function waBroadcastUrl(contact) {
   const text = ($("waBroadcastText").value || "").trim() || "New project is uploaded, please check it";
-  return "https://wa.me/" + contact.number + "?text=" + encodeURIComponent(text);
+  return waUrl(contact.number, text);
 }
 function waOpenContact(contact) {
   window.open(waBroadcastUrl(contact), "_blank");
