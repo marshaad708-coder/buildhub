@@ -83,6 +83,7 @@ async function boot() {
     const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     const app = appMod.initializeApp(firebaseConfig);
     fb = { authMod, fsMod, auth: authMod.getAuth(app), db: fsMod.getFirestore(app) };
+    try { await authMod.setPersistence(fb.auth, authMod.browserLocalPersistence); } catch {}
     authMod.onAuthStateChanged(fb.auth, async (user) => {
       if (!user) return;
       if (!ADMIN_EMAILS.includes(user.email)) { $("adminLoginMsg").textContent = "This account is not an admin account."; await authMod.signOut(fb.auth); return; }

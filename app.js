@@ -47,6 +47,7 @@ async function bootFirebase() {
     const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     const app = appMod.initializeApp(firebaseConfig);
     fb = { authMod, fsMod, auth: authMod.getAuth(app), db: fsMod.getFirestore(app) };
+    try { await authMod.setPersistence(fb.auth, authMod.browserLocalPersistence); } catch {}
     authMod.onAuthStateChanged(fb.auth, onSignedIn);
   } catch (e) {
     $("loginMsg").textContent = "Live sign-in could not start here. Use Demo preview, or open this page from a web server with internet.";
