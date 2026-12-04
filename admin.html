@@ -4,12 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BuildHub Admin</title>
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
-<body>
+<body class="adm-body">
 
 <div id="adminLogin" class="login-wrap">
   <div class="card login-box">
+    <img class="adm-logo-img adm-logo-login" src="logo.png" alt="BuildHub logo">
     <div class="logo">Build<span>Hub</span> Admin</div>
     <p class="muted">Admin access only. This page is separate from the user app.</p>
     <div id="demoBannerLogin"></div>
@@ -31,30 +34,75 @@
 </div>
 
 <div id="adminShell" class="shell hidden">
-  <aside class="sidebar">
-    <div class="logo">Build<span>Hub</span></div>
-    <p class="badge">Admin</p>
-    <nav class="nav">
+  <aside class="sidebar adm-sidebar">
+    <div class="adm-brand">
+      <img class="adm-logo-img" src="logo.png" alt="BuildHub logo">
+      <div>
+        <div class="logo" style="font-size:22px">Build<span>Hub</span></div>
+        <p class="badge" style="margin:2px 0 0">Admin</p>
+      </div>
+    </div>
+    <nav class="nav adm-side-nav" id="adminTabs">
+      <button data-tab="requests" class="active"><span class="adm-ico">&#9993;</span>Requests</button>
+      <button data-tab="addproject"><span class="adm-ico">+</span>Add Project</button>
+      <button data-tab="users"><span class="adm-ico">&#9737;</span>Users</button>
+      <button data-tab="online"><span class="adm-ico">&#9679;</span>Online Now</button>
+      <button data-tab="projects"><span class="adm-ico">&#11015;</span>Projects &amp; Downloads</button>
+      <button data-tab="reviews"><span class="adm-ico">&#9733;</span>Reviews</button>
+      <button data-tab="inbox"><span class="adm-ico">&#9998;</span>Discussion Inbox</button>
+      <button data-tab="calendar"><span class="adm-ico">&#9646;</span>Calendar</button>
+    </nav>
+    <nav class="nav" style="margin-top:18px">
       <button id="btnAdminLogout">Sign out</button>
     </nav>
     <p class="muted" style="font-size:12px;margin-top:24px">Nothing in BuildHub is deleted automatically. Removal here is manual only.</p>
   </aside>
   <main class="main">
-    <div class="mobile-logo">Build<span>Hub</span> Admin</div>
+    <div class="adm-mobile-brand">
+      <img class="adm-logo-img" src="logo.png" alt="BuildHub logo">
+      <div class="mobile-logo" style="margin:0">Build<span>Hub</span> Admin</div>
+    </div>
     <div id="demoBanner"></div>
     <div class="topbar"><h2 style="margin:0">Admin Dashboard</h2><span id="adminEmail" class="muted"></span></div>
 
-    <div class="tabs" id="adminTabs">
-      <button data-tab="requests" class="active">Requests</button>
-      <button data-tab="users">Users</button>
-      <button data-tab="online">Online Now</button>
-      <button data-tab="projects">Projects &amp; Downloads</button>
-      <button data-tab="reviews">Reviews</button>
-      <button data-tab="inbox">Discussion Inbox</button>
-      <button data-tab="calendar">Calendar</button>
+    <button id="admBackBtn" class="btn ghost small adm-back" type="button">&larr; Menu</button>
+
+    <div class="adm-menu" id="admMenu">
+      <button class="adm-menu-card" data-tab="requests"><span class="adm-menu-ico">&#9993;</span><span class="adm-menu-title">Requests</span><span class="adm-menu-desc">Approve, reject or keep login requests waiting</span></button>
+      <button class="adm-menu-card" data-tab="addproject"><span class="adm-menu-ico">+</span><span class="adm-menu-title">Add Project</span><span class="adm-menu-desc">Upload a project and notify users on WhatsApp</span></button>
+      <button class="adm-menu-card" data-tab="users"><span class="adm-menu-ico">&#9737;</span><span class="adm-menu-title">Users</span><span class="adm-menu-desc">All registered users and their status</span></button>
+      <button class="adm-menu-card" data-tab="online"><span class="adm-menu-ico">&#9679;</span><span class="adm-menu-title">Online Now</span><span class="adm-menu-desc">Who is active right now</span></button>
+      <button class="adm-menu-card" data-tab="projects"><span class="adm-menu-ico">&#11015;</span><span class="adm-menu-title">Projects &amp; Downloads</span><span class="adm-menu-desc">Download statistics and WhatsApp notify</span></button>
+      <button class="adm-menu-card" data-tab="reviews"><span class="adm-menu-ico">&#9733;</span><span class="adm-menu-title">Reviews</span><span class="adm-menu-desc">Feature-by-feature tester reviews</span></button>
+      <button class="adm-menu-card" data-tab="inbox"><span class="adm-menu-ico">&#9998;</span><span class="adm-menu-title">Discussion Inbox</span><span class="adm-menu-desc">Private messages from users, only you see these</span></button>
+      <button class="adm-menu-card" data-tab="calendar"><span class="adm-menu-ico">&#9646;</span><span class="adm-menu-title">Calendar</span><span class="adm-menu-desc">Who worked on what, when, and for how long</span></button>
     </div>
 
     <section id="tab-requests"><div class="card"><h3 style="margin-top:0">Login requests</h3><div id="requestsList"></div></div></section>
+
+    <section id="tab-addproject" class="hidden"><div class="card">
+      <h3 style="margin-top:0">Add a project</h3>
+      <p class="muted">Upload any project file (APK, ZIP, PC tool). It is analyzed automatically, saved to the same project list users see, and you can notify users on WhatsApp right after saving.</p>
+      <div id="admDropZone" class="drop">Drag &amp; drop any file here, or click to choose
+        <input id="admFileInput" type="file" class="hidden">
+      </div>
+      <p id="admFileInfo" class="muted"></p>
+      <div id="admAnalyzeBox" class="hidden">
+        <label>Project name</label>
+        <input id="admUpName" type="text">
+        <label>Detected features (one per line, you can edit)</label>
+        <textarea id="admUpFeatures" rows="7"></textarea>
+        <p class="muted" style="font-size:13px">The file itself is kept in this browser (IndexedDB) on this device, and its full record is saved to the database - the same as a user-side upload.</p>
+        <button class="btn" id="admBtnSaveProject">Save project</button>
+        <p id="admUpMsg" class="muted"></p>
+        <div id="admWaBox" class="hidden">
+          <p style="margin-bottom:8px">Project saved. Notify approved users on WhatsApp:</p>
+          <button class="btn adm-wa-main" id="admBtnWhatsApp" type="button">WhatsApp par bhejo</button>
+          <div id="admWaLinks" class="row-actions" style="margin-top:10px"></div>
+          <p id="admWaNote" class="muted" style="font-size:12px"></p>
+        </div>
+      </div>
+    </div></section>
 
     <section id="tab-users" class="hidden"><div class="card"><h3 style="margin-top:0">All users</h3><div id="usersList"></div></div></section>
 

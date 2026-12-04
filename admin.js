@@ -9,6 +9,52 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 
 let mode = "demo", fb = null, adminEmail = "";
 let users = [], projects = [], reviews = [], inbox = [], activity = [];
+let admPendingFile = null, admPendingMeta = null, admLastSaved = null;
+
+// ---------- IndexedDB for uploaded files (this device only, same store as user app) ----------
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("buildhub-files", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(id, blob) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("files", "readwrite"); t.objectStore("files").put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+// ---------- analyze uploaded file (same logic as the user side) ----------
+function guessType(name) { const e = name.split(".").pop().toLowerCase(); return ["apk","zip","exe","msi"].includes(e) ? e : e || "other"; }
+async function analyzeFile(file) {
+  const feats = []; const type = guessType(file.name);
+  feats.push("File size: " + fmtSize(file.size));
+  if (type === "apk") feats.push("Android app (APK)");
+  if (type === "exe" || type === "msi") feats.push("Windows PC software");
+  if ((type === "zip" || type === "apk") && window.JSZip) {
+    try {
+      const zip = await JSZip.loadAsync(file);
+      const names = Object.keys(zip.files);
+      feats.push("Package with " + names.length + " files inside");
+      const has = (re) => names.some((n) => re.test(n));
+      if (has(/AndroidManifest\.xml$/i)) feats.push("Android app structure");
+      if (has(/google-services\.json$|firebase/i)) feats.push("Login system (Firebase)");
+      if (has(/\.html?$/i)) feats.push("Web interface");
+      if (has(/\.dex$|classes/i)) feats.push("Built Android code");
+      if (has(/assets\//i)) feats.push("Bundled assets / resources");
+      if (has(/\.dll$/i)) feats.push("Windows libraries included");
+      if (has(/\.json$|\.db$|sqlite/i)) feats.push("Local data storage");
+      if (has(/\.mp3$|\.mp4$|\.wav$/i)) feats.push("Media files included");
+      const key = names.filter((n) => !n.endsWith("/")).slice(0, 12);
+      if (key.length) feats.push("Key files: " + key.join(", "));
+    } catch { feats.push("Package could not be opened for analysis"); }
+  }
+  return { type, features: [...new Set(feats)] };
+}
+
+// ---------- WhatsApp notify helpers (same wa.me mechanism as Projects tab) ----------
+function waTargets(project) {
+  const msg = encodeURIComponent("New project is uploaded, please check it - " + project.name + " on BuildHub");
+  return users.filter((u) => u.status === "approved" && u.whatsapp).map((u) => ({ name: u.name || u.email, url: "https://wa.me/" + String(u.whatsapp).replace(/[^0-9]/g, "") + "?text=" + msg }));
+}
+async function logAdminActivity(action, project) {
+  const now = Date.now();
+  const entry = { uid: "admin", email: adminEmail, projectId: project.id, projectName: project.name, action, startedAt: now, endedAt: now, durationSec: 0, date: new Date(now).toISOString().slice(0, 10) };
+  if (mode === "live") { try { const { collection, addDoc } = fb.fsMod; await addDoc(collection(fb.db, "activity"), entry); } catch {} }
+  else { activity.unshift(entry); LS.set("bh_demo_activity", activity); }
+}
+
 
 // ---------- demo seed ----------
 function seedDemo() {
@@ -104,12 +150,11 @@ function renderAll() {
     const dl = p.downloads || {};
     const did = approved.filter((u) => dl[u.uid]);
     const didNot = approved.filter((u) => !dl[u.uid]);
-    const msg = encodeURIComponent("New project is uploaded, please check it - " + p.name + " on BuildHub");
-    const waLinks = approved.filter((u) => u.whatsapp).map((u) => `<a target="_blank" href="https://wa.me/${esc(String(u.whatsapp).replace(/[^0-9]/g, ""))}?text=${msg}">${esc(u.name || u.email)}</a>`).join(" · ") || '<span class="muted">Add WhatsApp numbers in Requests tab first.</span>';
+    const waBtns = waTargets(p).map((t) => `<a class="btn small adm-wa-btn" target="_blank" href="${t.url}">WhatsApp &middot; ${esc(t.name)}</a>`).join("") || '<span class="muted">Add WhatsApp numbers in Requests tab first.</span>';
     return `<div style="border-bottom:1px solid var(--line);padding:14px 0">
       <h4 style="margin:0">${esc(p.name)} <span class="muted" style="font-weight:400">${esc(p.type || "")} · ${fmtSize(p.size)} · ${fmtDate(p.createdAt)}</span></h4>
       <p class="muted">Downloaded by: ${did.map((u) => esc(u.email)).join(", ") || "nobody yet"}<br>Not downloaded: ${didNot.map((u) => esc(u.email)).join(", ") || "-"}</p>
-      <p>Notify on WhatsApp: ${waLinks}</p>
+      <div class="row-actions" style="margin:8px 0"><span style="align-self:center">Notify on WhatsApp:</span>${waBtns}</div>
       <p class="muted" style="font-size:12px">${WHATSAPP_API.phoneNumberId ? "WhatsApp API configured." : "Automatic WhatsApp sending is not connected yet (official Business API). Use the wa.me links above - the ready message is: \"New project is uploaded, please check it\""}</p>
       <button class="btn small danger" data-delproj="${esc(p.id)}">Delete project (manual)</button>
     </div>`; }).join("") : '<p class="muted">No projects yet.</p>';
@@ -127,10 +172,18 @@ function renderCalendar() {
 }
 
 // ---------- events ----------
-document.querySelectorAll("#adminTabs button").forEach((b) => b.onclick = () => {
-  document.querySelectorAll("#adminTabs button").forEach((x) => x.classList.toggle("active", x === b));
-  ["requests","users","online","projects","reviews","inbox","calendar"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
-});
+const ADM_TABS = ["requests","addproject","users","online","projects","reviews","inbox","calendar"];
+function showTab(t) {
+  document.querySelectorAll("#adminShell [data-tab]").forEach((x) => x.classList.toggle("active", x.dataset.tab === t));
+  ADM_TABS.forEach((x) => $("tab-" + x).classList.toggle("hidden", x !== t));
+  $("adminShell").classList.add("adm-section-open");
+}
+document.querySelectorAll("#adminShell [data-tab]").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+$("admBackBtn").onclick = () => {
+  $("adminShell").classList.remove("adm-section-open");
+  ADM_TABS.forEach((x) => $("tab-" + x).classList.add("hidden"));
+  document.querySelectorAll("#adminShell [data-tab]").forEach((x) => x.classList.remove("active"));
+};
 $("calDate").onchange = renderCalendar;
 $("btnAdminGoogle").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again or use Demo preview."; return; } try { await fb.authMod.signInWithPopup(fb.auth, new fb.authMod.GoogleAuthProvider()); } catch (e) { $("adminLoginMsg").textContent = "Sign-in failed: " + (e.code || e.message || e); } };
 
@@ -139,6 +192,47 @@ $("btnAdminEmailSignup").onclick = async () => { if (!fb) { $("adminLoginMsg").t
 $("btnAdminForgot").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again."; return; } const em = $("adminEmailInput").value.trim(); if (!em) { $("adminLoginMsg").textContent = "Write your email above first, then press Forgot password."; return; } try { await fb.authMod.sendPasswordResetEmail(fb.auth, em); $("adminLoginMsg").textContent = "Password reset email sent. Check your inbox."; } catch (e) { $("adminLoginMsg").textContent = "Reset failed: " + (e.code || e.message || e); } };
 $("btnAdminDemo").onclick = () => { seedDemo(); mode = "demo"; adminEmail = "demo-admin@buildhub.local"; enterAdmin(); loadDemo(); };
 $("btnAdminLogout").onclick = async () => { if (fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
+
+// ---------- admin add project ----------
+const admDz = $("admDropZone"), admFi = $("admFileInput");
+admDz.onclick = () => admFi.click();
+admDz.ondragover = (e) => { e.preventDefault(); admDz.classList.add("over"); };
+admDz.ondragleave = () => admDz.classList.remove("over");
+admDz.ondrop = (e) => { e.preventDefault(); admDz.classList.remove("over"); if (e.dataTransfer.files[0]) admHandleFile(e.dataTransfer.files[0]); };
+admFi.onchange = () => { if (admFi.files[0]) admHandleFile(admFi.files[0]); };
+async function admHandleFile(file) {
+  admPendingFile = file; $("admFileInfo").textContent = "Analyzing " + file.name + " ...";
+  admPendingMeta = await analyzeFile(file);
+  $("admFileInfo").textContent = file.name + " \u00B7 " + fmtSize(file.size) + " \u00B7 type: " + admPendingMeta.type;
+  $("admUpName").value = file.name.replace(/\.[^.]+$/, "");
+  $("admUpFeatures").value = admPendingMeta.features.join("\n");
+  $("admWaBox").classList.add("hidden"); $("admUpMsg").textContent = "";
+  $("admAnalyzeBox").classList.remove("hidden");
+}
+$("admBtnSaveProject").onclick = async () => {
+  if (!admPendingFile) return;
+  const p = { name: $("admUpName").value.trim() || admPendingFile.name, type: admPendingMeta.type, size: admPendingFile.size, fileName: admPendingFile.name, fileMeta: admPendingMeta.type.toUpperCase() + " file, stored on uploader device in this phase", uploaderEmail: adminEmail, downloadUrl: "", features: $("admUpFeatures").value.split("\n").map((x) => x.trim()).filter(Boolean), createdAt: Date.now(), downloads: {} };
+  try {
+    if (mode === "live") { const { collection, addDoc } = fb.fsMod; const r = await addDoc(collection(fb.db, "projects"), p); p.id = r.id; }
+    else { p.id = "p" + Date.now(); projects.unshift(p); LS.set("bh_demo_projects", projects); }
+  } catch (e) { $("admUpMsg").textContent = "Save failed: " + (e.code || e.message || e); return; }
+  try { await idbPut(p.id, admPendingFile); } catch {}
+  await logAdminActivity("upload", p);
+  admLastSaved = p;
+  $("admUpMsg").textContent = "Project saved. It is now in the project list for users.";
+  const targets = waTargets(p);
+  $("admWaLinks").innerHTML = targets.map((t) => `<a class="btn small ghost" target="_blank" href="${t.url}">${esc(t.name)}</a>`).join("");
+  $("admWaNote").textContent = targets.length ? "The main button opens WhatsApp for the first user; the name buttons open each user directly. Message: \"New project is uploaded, please check it\"" : "No approved user has a WhatsApp number yet. Add numbers in the Requests tab first.";
+  $("admWaBox").classList.remove("hidden");
+  admPendingFile = null;
+  renderAll();
+};
+$("admBtnWhatsApp").onclick = () => {
+  if (!admLastSaved) return;
+  const targets = waTargets(admLastSaved);
+  if (!targets.length) { $("admWaNote").textContent = "No approved user has a WhatsApp number yet. Add numbers in the Requests tab first."; return; }
+  window.open(targets[0].url, "_blank");
+};
 
 seedDemo();
 boot();
