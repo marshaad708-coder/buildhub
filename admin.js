@@ -324,6 +324,7 @@ $("btnAdminEmailSignup").onclick = async () => { if (!fb) { $("adminLoginMsg").t
 $("btnAdminForgot").onclick = async () => { if (!fb) { $("adminLoginMsg").textContent = "Still connecting... try again."; return; } const em = $("adminEmailInput").value.trim(); if (!em) { $("adminLoginMsg").textContent = "Write your email above first, then press Forgot password."; return; } try { await fb.authMod.sendPasswordResetEmail(fb.auth, em); $("adminLoginMsg").textContent = "Password reset email sent. Check your inbox."; } catch (e) { $("adminLoginMsg").textContent = "Reset failed: " + (e.code || e.message || e); } };
 $("btnAdminDemo").onclick = () => { seedDemo(); mode = "demo"; adminEmail = "demo-admin@buildhub.local"; enterAdmin(); loadDemo(); };
 $("btnAdminLogout").onclick = async () => { if (fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
+$("btnAdminLogoutMobile").onclick = async () => { if (fb) await fb.authMod.signOut(fb.auth).catch(() => {}); location.reload(); };
 
 // ---------- admin add project ----------
 const admDz = $("admDropZone"), admFi = $("admFileInput");
